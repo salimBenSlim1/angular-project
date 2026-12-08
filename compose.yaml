@@ -1,0 +1,74 @@
+name: forma-storefront
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: forma_store
+      POSTGRES_USER: forma
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-forma_dev_password}
+    ports:
+      - "5433:5432"
+    volumes:
+      - forma_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forma -d forma_store"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ganache:
+    image: trufflesuite/ganache:v7.9.2
+    command:
+      - --server.host
+      - 0.0.0.0
+      - --server.port
+      - "8545"
+      - --chain.chainId
+      - "1337"
+      - --wallet.deterministic
+      - --wallet.totalAccounts
+      - "10"
+      - --wallet.defaultBalance
+      - "1000"
+    ports:
+      - "8546:8545"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/forma_store
+      SPRING_DATASOURCE_USERNAME: forma
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-forma_dev_password}
+      STOREFRONT_URL: http://localhost:4201
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      GANACHE_RPC_URL: http://ganache:8545
+      GANACHE_BROWSER_RPC_URL: http://127.0.0.1:8546
+      GANACHE_CHAIN_ID: 1337
+      GANACHE_RECEIVER_ADDRESS: ${GANACHE_RECEIVER_ADDRESS:-0x90f8bf6a479f320ead074411a4b0e7944ea8c9c1}
+      GANACHE_USD_PER_ETH: ${GANACHE_USD_PER_ETH:-3000}
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ganache:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    command: ["npm", "start", "--", "--host", "0.0.0.0", "--proxy-config", "proxy.compose.conf.json"]
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "4201:4200"
+    depends_on:
+      - backend
+
+volumes:
+  forma_postgres_data:

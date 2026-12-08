@@ -1,0 +1,42 @@
+databases:
+  - name: forma-storefront-db
+    databaseName: forma_store
+    user: forma
+    plan: basic-256mb
+
+services:
+  - type: web
+    name: forma-commerce-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/products
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: DB_HOST
+        fromDatabase:
+          name: forma-storefront-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: forma-storefront-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: forma-storefront-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: forma-storefront-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: forma-storefront-db
+          property: password
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STOREFRONT_URL
+        sync: false
+      - key: GANACHE_RECEIVER_ADDRESS
+        value: ''

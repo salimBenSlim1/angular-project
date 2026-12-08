@@ -1,0 +1,139 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { App } from './app';
+
+describe('App', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    })
+      .compileComponents();
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('renders the storefront and loads products from the catalog API', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    TestBed.inject(HttpTestingController).expectOne('/api/payment-config').flush({
+      stripeEnabled: false,
+      walletEnabled: false,
+      chainId: 1337,
+      walletRpcUrl: 'http://127.0.0.1:8546',
+      receiverAddress: '',
+      usdPerEth: 3000,
+    });
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/products');
+    request.flush([
+      {
+        id: 'p-001',
+        slug: 'arc-table-lamp',
+        name: 'Arc Table Lamp',
+        category: 'Lighting',
+        description: 'A warm, sculptural glow for slow evenings.',
+        price: 128,
+        compareAtPrice: 156,
+        rating: 4.9,
+        reviewCount: 128,
+        badge: 'Bestseller',
+        imageUrl: 'https://example.com/lamp.jpg',
+      },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Make room');
+    expect(compiled.querySelector('.product-card h3')?.textContent).toContain('Arc Table Lamp');
+  });
+
+  it('filters the catalog by selected category', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    TestBed.inject(HttpTestingController).expectOne('/api/payment-config').flush({
+      stripeEnabled: false,
+      walletEnabled: false,
+      chainId: 1337,
+      walletRpcUrl: 'http://127.0.0.1:8546',
+      receiverAddress: '',
+      usdPerEth: 3000,
+    });
+    TestBed.inject(HttpTestingController).expectOne('/api/products').flush([
+      {
+        id: 'p-001',
+        slug: 'arc-table-lamp',
+        name: 'Arc Table Lamp',
+        category: 'Lighting',
+        description: 'A warm, sculptural glow.',
+        price: 128,
+        compareAtPrice: null,
+        rating: 4.9,
+        reviewCount: 128,
+        badge: null,
+        imageUrl: 'https://example.com/lamp.jpg',
+      },
+      {
+        id: 'p-002',
+        slug: 'forma-vase',
+        name: 'Forma Vase',
+        category: 'Decor',
+        description: 'Hand-finished stoneware.',
+        price: 64,
+        compareAtPrice: null,
+        rating: 4.8,
+        reviewCount: 86,
+        badge: null,
+        imageUrl: 'https://example.com/vase.jpg',
+      },
+    ]);
+    fixture.componentInstance.selectCategory('Lighting');
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll('.product-card');
+    expect(cards.length).toBe(1);
+    expect(cards[0].textContent).toContain('Arc Table Lamp');
+  });
+
+  it('adds products to the bag and caps each product quantity at twenty', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+
+    http.expectOne('/api/payment-config').flush({
+      stripeEnabled: false,
+      walletEnabled: false,
+      chainId: 1337,
+      walletRpcUrl: 'http://127.0.0.1:8546',
+      receiverAddress: '',
+      usdPerEth: 3000,
+    });
+    http.expectOne('/api/products').flush([
+      {
+        id: 'p-001',
+        slug: 'arc-table-lamp',
+        name: 'Arc Table Lamp',
+        category: 'Lighting',
+        description: 'A warm, sculptural glow.',
+        price: 128,
+        compareAtPrice: null,
+        rating: 4.9,
+        reviewCount: 128,
+        badge: null,
+        imageUrl: 'https://example.com/lamp.jpg',
+      },
+    ]);
+
+    const product = fixture.componentInstance.products()[0];
+    for (let count = 0; count < 22; count++) {
+      fixture.componentInstance.addProductToBag(product);
+    }
+
+    expect(fixture.componentInstance.bagCount()).toBe(20);
+    expect(fixture.componentInstance.cartSubtotal()).toBe(2560);
+  });
+});

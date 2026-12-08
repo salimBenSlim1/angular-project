@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: forma-commerce
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:forma_store}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:forma}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:forma_dev_password}}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+store:
+  frontend-url: ${STOREFRONT_URL:http://localhost:4200}
+payments:
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+  wallet:
+    rpc-url: ${GANACHE_RPC_URL:http://localhost:8546}
+    browser-rpc-url: ${GANACHE_BROWSER_RPC_URL:http://127.0.0.1:8546}
+    chain-id: ${GANACHE_CHAIN_ID:1337}
+    receiver-address: ${GANACHE_RECEIVER_ADDRESS:}
+    usd-per-eth: ${GANACHE_USD_PER_ETH:3000}

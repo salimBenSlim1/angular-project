@@ -1,0 +1,289 @@
+<div class="announcement">
+  <span>Thoughtful things, for everyday living.</span>
+  <span>Complimentary delivery on orders over $100 <span aria-hidden="true">→</span></span>
+</div>
+
+<header class="site-header">
+  <a class="wordmark" href="#" aria-label="Forma home">forma<span>.</span></a>
+
+  <nav class="main-nav" aria-label="Main navigation">
+    <a href="#shop">Shop</a>
+    <a href="#story">Our approach</a>
+    <a href="#journal">Journal</a>
+  </nav>
+
+  <div class="header-actions">
+    <label class="search-control">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg>
+      <input #searchInput type="search" placeholder="Search pieces" [value]="searchQuery()" (input)="setSearchQuery(searchInput.value)">
+    </label>
+    <button class="bag-button" type="button" aria-label="Shopping bag" (click)="openBag()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"></path><path d="M9 9V6a3 3 0 0 1 6 0v3"></path></svg>
+      <span>Bag <span class="bag-count">{{ bagCount() }}</span></span>
+    </button>
+  </div>
+</header>
+
+@if (isBagOpen()) {
+  <div class="bag-overlay">
+    <button class="bag-backdrop" type="button" aria-label="Close shopping bag" (click)="closeBag()"></button>
+    <aside class="bag-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag and checkout">
+      <header class="drawer-header">
+        <div>
+          <p class="eyebrow">{{ receipt() ? 'YOUR ORDER' : 'YOUR BAG' }}</p>
+          <h2>{{ receipt() ? 'A thoughtful choice.' : 'The good things.' }}</h2>
+        </div>
+        <button class="icon-button" type="button" aria-label="Close bag" (click)="closeBag()">×</button>
+      </header>
+
+      @if (checkoutNotice()) {
+        <p class="checkout-feedback" role="status">{{ checkoutNotice() }}</p>
+      }
+      @if (checkoutError()) {
+        <p class="checkout-feedback checkout-error" role="alert">{{ checkoutError() }}</p>
+      }
+
+      @if (receipt(); as order) {
+        <section class="receipt-content" aria-labelledby="receipt-title">
+          <div class="receipt-status" [class.receipt-paid]="order.paymentStatus === 'paid'">
+            <span>{{ order.paymentStatus === 'paid' ? 'Payment confirmed' : 'Payment pending' }}</span>
+            <span>{{ order.status | titlecase }}</span>
+          </div>
+          <h3 id="receipt-title">Order {{ order.orderNumber }}</h3>
+          <p class="receipt-date">Placed {{ order.createdAt | date: 'medium' }}</p>
+          <div class="receipt-lines">
+            @for (item of order.items; track item.name) {
+              <div class="receipt-line">
+                <img [src]="item.imageUrl" [alt]="item.name">
+                <div>
+                  <strong>{{ item.name }}</strong>
+                  <span>Qty {{ item.quantity }} · {{ item.unitPrice | currency: order.currency }} each</span>
+                </div>
+                <b>{{ item.lineTotal | currency: order.currency }}</b>
+              </div>
+            }
+          </div>
+          <dl class="receipt-totals">
+            <div><dt>Subtotal</dt><dd>{{ order.subtotal | currency: order.currency }}</dd></div>
+            <div><dt>Delivery</dt><dd>{{ order.shippingTotal === 0 ? 'Complimentary' : (order.shippingTotal | currency: order.currency) }}</dd></div>
+            <div class="receipt-total"><dt>Total</dt><dd>{{ order.total | currency: order.currency }}</dd></div>
+          </dl>
+          <div class="receipt-address">
+            <span>DELIVERING TO</span>
+            <strong>{{ order.customerName }}</strong>
+            <span>{{ order.customerEmail }}</span>
+            <p>{{ order.shippingAddress }}</p>
+          </div>
+          <div class="receipt-payment">
+            <span>{{ order.paymentMethod === 'wallet' ? 'METAMASK · GANACHE' : 'STRIPE TEST MODE' }}</span>
+            @if (order.paymentReference) {
+              <code>{{ order.paymentReference }}</code>
+            }
+            @if (order.cryptoAmount && order.cryptoCurrency) {
+              <span>{{ order.cryptoAmount }} {{ order.cryptoCurrency }}</span>
+            }
+          </div>
+          <div class="receipt-actions">
+            <button class="button button-dark" type="button" (click)="printReceipt()">Print receipt <span aria-hidden="true">↗</span></button>
+            <button class="text-link" type="button" (click)="closeReceipt()">Continue browsing</button>
+          </div>
+        </section>
+      } @else {
+        @if (cart().length === 0) {
+          <div class="empty-bag">
+            <span aria-hidden="true">✳</span>
+            <p>Your bag is taking a quiet moment.</p>
+            <button class="text-link" type="button" (click)="closeBag()">Explore the collection <span aria-hidden="true">↗</span></button>
+          </div>
+        } @else {
+          <div class="cart-lines">
+            @for (item of cart(); track item.product.id) {
+              <article class="cart-line">
+                <img [src]="item.product.imageUrl" [alt]="item.product.name">
+                <div class="cart-line-details">
+                  <span>{{ item.product.category }}</span>
+                  <h3>{{ item.product.name }}</h3>
+                  <strong>{{ item.product.price | currency }}</strong>
+                  <div class="quantity-control" [attr.aria-label]="'Quantity for ' + item.product.name">
+                    <button type="button" [attr.aria-label]="'Decrease ' + item.product.name + ' quantity'" (click)="updateQuantity(item.product.id, item.quantity - 1)">−</button>
+                    <span>{{ item.quantity }}</span>
+                    <button type="button" [attr.aria-label]="'Increase ' + item.product.name + ' quantity'" (click)="updateQuantity(item.product.id, item.quantity + 1)">+</button>
+                    <button class="remove-line" type="button" (click)="removeFromBag(item.product.id)">Remove</button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+
+          <form class="checkout-form" (ngSubmit)="submitCheckout()">
+            <div class="cart-summary">
+              <div><span>Subtotal</span><strong>{{ cartSubtotal() | currency }}</strong></div>
+              <div><span>Delivery</span><strong>{{ estimatedShipping() === 0 ? 'Complimentary' : (estimatedShipping() | currency) }}</strong></div>
+              <div class="cart-total"><span>Estimated total</span><strong>{{ estimatedTotal() | currency }}</strong></div>
+            </div>
+            <p class="shipping-note">
+              {{ cartSubtotal() >= 100 ? 'Your delivery is on us.' : 'Complimentary delivery over $100.' }}
+            </p>
+
+            <h3 class="checkout-heading">Where should it go?</h3>
+            <label class="form-field">Full name
+              <input name="customerName" [(ngModel)]="customerName" autocomplete="name" required maxlength="160">
+            </label>
+            <label class="form-field">Email
+              <input name="customerEmail" [(ngModel)]="customerEmail" type="email" autocomplete="email" required maxlength="254">
+            </label>
+            <label class="form-field">Shipping address
+              <textarea name="shippingAddress" [(ngModel)]="shippingAddress" autocomplete="street-address" rows="2" required maxlength="1000"></textarea>
+            </label>
+
+            <h3 class="checkout-heading">Choose how to pay</h3>
+            <label class="payment-choice" [class.payment-disabled]="!paymentConfig()?.stripeEnabled">
+              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'stripe'" [disabled]="!paymentConfig()?.stripeEnabled" (change)="setPaymentMethod('stripe')">
+              <span><strong>Card via Stripe</strong><small>Secure test-mode checkout</small></span>
+              <span class="payment-tag">{{ paymentConfig()?.stripeEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
+            </label>
+            <label class="payment-choice" [class.payment-disabled]="!paymentConfig()?.walletEnabled">
+              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'wallet'" [disabled]="!paymentConfig()?.walletEnabled" (change)="setPaymentMethod('wallet')">
+              <span><strong>MetaMask</strong><small>Ganache local test chain · no real funds</small></span>
+              <span class="payment-tag">{{ paymentConfig()?.walletEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
+            </label>
+
+            <button class="button button-dark checkout-submit" type="submit" [disabled]="isSubmitting() || !paymentAvailable()">
+              {{ isSubmitting() ? 'Preparing checkout…' : (paymentMethod() === 'wallet' ? 'Pay with MetaMask' : 'Continue to Stripe') }}
+              <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+        }
+      }
+    </aside>
+  </div>
+}
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-mark"></span> A MORE CONSIDERED HOME</p>
+      <h1 id="hero-title">Make room<br>for <em>the good</em><br>things.</h1>
+      <p class="hero-description">Everyday objects, thoughtfully made. Pieces that bring a little more calm, character, and care to the spaces you call home.</p>
+      <a class="button button-dark" href="#shop">Explore the collection <span aria-hidden="true">↗</span></a>
+      <div class="hero-footnote"><span>01 — 04</span><span>Made to be lived with.</span></div>
+    </div>
+
+    <div class="hero-image">
+      <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&amp;fit=crop&amp;w=1600&amp;q=90" alt="Warm, sunlit living room with thoughtful natural textures">
+      <div class="image-label"><span>THE SLOW LIVING EDIT</span><span>SPRING / SUMMER 26</span></div>
+      <div class="image-index">A softer<br>kind of living <span>↗</span></div>
+    </div>
+    <div class="hero-side-note">OBJECTS WITH INTENTION · EST. 2024</div>
+  </section>
+
+  <section class="values-strip" aria-label="Our values">
+    <p><span>✳</span> Considered materials</p>
+    <p><span>✳</span> Made to last</p>
+    <p><span>✳</span> A lighter footprint</p>
+    <p class="values-note">Good things take thought.</p>
+  </section>
+
+  <section id="shop" class="collection-section">
+    <div class="section-topline">
+      <p class="eyebrow">THE OBJECTS EDIT / 001</p>
+      <p class="result-count">{{ filteredProducts().length }} considered pieces</p>
+    </div>
+
+    <div class="collection-heading">
+      <div>
+        <h2>Find your <em>everyday.</em></h2>
+        <p>Little things that make a place feel like yours.</p>
+      </div>
+      <a class="text-link" href="#shop">View all pieces <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="category-row" aria-label="Filter by category">
+      @for (category of categories; track category) {
+        <button
+          class="category-chip"
+          [class.active]="selectedCategory() === category"
+          [attr.aria-pressed]="selectedCategory() === category"
+          type="button"
+          (click)="selectCategory(category)">
+          {{ category }}
+        </button>
+      }
+    </div>
+
+    @if (isLoading()) {
+      <div class="status-panel" role="status">Gathering the good things…</div>
+    } @else if (errorMessage()) {
+      <div class="status-panel error-panel" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button class="text-link" type="button" (click)="loadProducts()">Try again <span aria-hidden="true">↗</span></button>
+      </div>
+    } @else if (filteredProducts().length === 0) {
+      <div class="status-panel">No pieces found. Try another search or category.</div>
+    } @else {
+      <div class="product-grid">
+        @for (product of filteredProducts(); track product.id) {
+          <article class="product-card">
+            <div class="product-visual">
+              <img [src]="product.imageUrl" [alt]="product.name" loading="lazy">
+              @if (product.badge) {
+                <span class="product-badge">{{ product.badge }}</span>
+              }
+              <button class="quick-add" type="button" [attr.aria-label]="'Add ' + product.name + ' to bag'" (click)="addProductToBag(product)">
+                <span>Add to bag</span><span aria-hidden="true">+</span>
+              </button>
+            </div>
+            <div class="product-info">
+              <div>
+                <p class="product-category">{{ product.category }}</p>
+                <h3>{{ product.name }}</h3>
+              </div>
+              <div class="product-price">
+                @if (product.compareAtPrice) {
+                  <span class="was-price">{{ product.compareAtPrice | currency }}</span>
+                }
+                <span>{{ product.price | currency }}</span>
+              </div>
+            </div>
+            <p class="product-description">{{ product.description }}</p>
+            <div class="product-rating" [attr.aria-label]="product.rating + ' out of 5 stars, ' + product.reviewCount + ' reviews'">
+              <span aria-hidden="true">★★★★★</span>
+              <span>{{ product.rating }} <span class="rating-divider">/</span> {{ product.reviewCount }} reviews</span>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    <div class="collection-bottom">
+      <span>Made slowly. Chosen carefully.</span>
+      <span>Showing {{ filteredProducts().length }} / {{ products().length }} pieces</span>
+    </div>
+  </section>
+
+  <section id="story" class="story-section">
+    <div class="story-image">
+      <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="Calm interior with natural light and carefully chosen furniture" loading="lazy">
+      <span class="story-image-caption">A HOME IS NEVER FINISHED.</span>
+    </div>
+    <div class="story-copy">
+      <p class="eyebrow">LESS, BUT A LITTLE BETTER</p>
+      <h2>Keep what<br>makes you <em>feel.</em></h2>
+      <p>We believe the things around us should earn their place. So we look for honest materials, thoughtful makers, and forms that feel good to reach for, day after day.</p>
+      <a class="text-link" href="#journal">A little about us <span aria-hidden="true">↗</span></a>
+      <span class="story-index">02 / OUR APPROACH</span>
+    </div>
+  </section>
+
+  <section id="journal" class="closing-note">
+    <p class="eyebrow">A NOTE TO TAKE WITH YOU</p>
+    <p>“A thoughtful home isn't made all at once.<br>It's collected, slowly.”</p>
+    <span>THE FORMA POINT OF VIEW</span>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <a class="wordmark footer-wordmark" href="#">forma<span>.</span></a>
+  <p>Objects for the art of everyday living.</p>
+  <span>© 2026 FORMA STUDIO</span>
+</footer>
