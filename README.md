@@ -1,8 +1,10 @@
 # Forma — Thoughtful things for everyday living
 
-A considered home-and-lifestyle storefront built with **Angular** and **Spring Boot**. Forma pairs a calm, editorial shopping experience with a typed API, persistent product catalogue, and testable checkout integrations.
+<p align="center">
+  <img src="./Capture%20d%27%C3%A9cran%202026-12-08%20170555.png" alt="Forma storefront homepage preview" width="100%" />
+</p>
 
-> **Design direction:** warm neutrals, deep botanical green, generous whitespace, refined serif headlines, restrained navigation, and large lifestyle imagery. The supplied reference image communicates the visual direction for the storefront; it is a design reference, not a claim that the screenshot was captured from the running application.
+A considered home-and-lifestyle storefront built with **Angular** and **Spring Boot**. Forma pairs a calm, editorial shopping experience with a typed API, persistent product catalogue, and testable checkout integrations.
 
 ## Storefront concept
 
