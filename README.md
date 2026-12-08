@@ -1,52 +1,114 @@
-# Forma storefront
+# Forma — Thoughtful things for everyday living
 
-Forma is an Angular storefront backed by a Spring Boot API, PostgreSQL, Stripe Checkout test mode, and an optional MetaMask flow on a local Ganache chain.
+<p align="center">
+  <img src="./Capture%20d%27%C3%A9cran%202026-12-08%20170555.png" alt="Forma storefront homepage preview" width="100%" />
+</p>
+
+A considered home-and-lifestyle storefront built with **Angular** and **Spring Boot**. Forma pairs a calm, editorial shopping experience with a typed API, persistent product catalogue, and testable checkout integrations.
+
+## Storefront concept
+
+Forma is presented as a more considered way to shop for everyday home objects. The visual language is intentionally quiet and product-led:
+
+- Editorial landing-page composition with a prominent lifestyle hero.
+- Clear navigation for **Shop**, **Our approach**, and **Journal**.
+- Search and shopping-bag affordances kept in the header.
+- Warm off-white surfaces, forest-green accents, and subtle earth tones.
+- Strong typography hierarchy and spacious layouts that let product imagery lead.
+
+## Engineering highlights
+
+- **Angular storefront** with a standalone-component architecture, typed API contracts, dependency injection, and reactive state.
+- **Spring Boot REST API** for catalogue and order workflows.
+- **PostgreSQL** persistence with versioned **Flyway** migrations and seeded sample products.
+- **Stripe Checkout** integration in test mode.
+- Optional **MetaMask + Ganache** local-chain payment flow, with backend transaction verification.
+- Server-side pricing and order creation; reserved stock is released when unpaid orders expire.
+- **Docker Compose** development environment and **GitHub Actions** checks for backend tests, frontend tests, and builds.
+
+## Technology stack
+
+| Area | Technologies |
+|---|---|
+| Frontend | Angular, TypeScript, HTML, CSS |
+| Backend | Java 21, Spring Boot, Maven |
+| Data | PostgreSQL, Flyway |
+| Payments | Stripe test mode, MetaMask, Ganache |
+| Development | Docker Compose, GitHub Actions |
 
 ## Run locally
 
-Requirements: Docker Desktop, Node.js 24, and Java 21 (only needed to run the backend outside Docker).
+### Requirements
+
+- Docker Desktop
+- Node.js 24
+- Java 21 (only required to run the backend outside Docker)
+
+### Start the application
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build -d
 ```
 
-Open the Compose storefront at <http://localhost:4201>. The API is available at <http://localhost:8081/api/products>. Docker Compose starts PostgreSQL, Ganache, the API, and the Angular development server; Flyway applies schema migrations automatically and seeds 16 sample products. Use `docker compose logs -f backend` to inspect API startup. If you run Angular on the host with `npm start`, its proxy also points to the Compose API on port 8081 at <http://localhost:4200>.
+Open the storefront at <http://localhost:4201>. The API is available at <http://localhost:8081/api/products>.
 
-Compose uses project-specific ports (PostgreSQL 5433, Ganache 8546, API 8081, storefront 4201) to avoid colliding with common local services. `docker compose down` stops the services but preserves the PostgreSQL volume. Do not use `docker compose down -v` unless you intend to delete the project database.
+Docker Compose starts PostgreSQL, Ganache, the API, and the Angular development server. Flyway applies the schema migrations and seeds 16 sample products automatically.
 
-Docker Compose is the run/orchestration tool for this Java and Angular application; CMake is intended for native C/C++ build systems and is not needed here.
+Useful commands:
 
-## Payments
+```powershell
+docker compose logs -f backend
+docker compose down
+```
 
-### Ganache and MetaMask
+Compose uses project-specific ports to avoid common local conflicts:
 
-Ganache is a local-only test chain (chain ID `1337`). The local receiver address in `.env.example` is one of Ganache's deterministic test accounts. Start Compose, then add a MetaMask network with RPC URL `http://127.0.0.1:8546`, chain ID `1337`, and currency `ETH`. Import a funded test account from Ganache's local startup output into MetaMask; never use a real wallet or real funds with this chain. The app creates an order using server-side prices, requests the exact quoted ETH amount, and the backend verifies the transaction on Ganache before marking the order paid.
+| Service | Port |
+|---|---:|
+| PostgreSQL | 5433 |
+| Ganache | 8546 |
+| Spring Boot API | 8081 |
+| Angular storefront | 4201 |
 
-Set `GANACHE_RECEIVER_ADDRESS` in `.env` if you want to use another receiver address. Keep this local test-chain receiver setting empty in hosted deployments unless you intentionally expose a reachable test RPC.
+`docker compose down` preserves the PostgreSQL volume. Avoid `docker compose down -v` unless you intend to delete the local database.
 
-### Stripe test mode
+## Payment testing
 
-Set `STRIPE_SECRET_KEY` in `.env` to a Stripe **test-mode** secret key (`sk_test_...`). The app redirects to Stripe's hosted Checkout page. For a test payment, use Stripe's standard test card `4242 4242 4242 4242`, any future expiry date, and any CVC. Never use a live secret key for local testing.
+### Stripe Checkout
 
-After payment, the storefront confirms the payment with the API and shows a printable receipt. Orders whose payment is not completed expire after 35 minutes and release reserved stock.
+Set `STRIPE_SECRET_KEY` in `.env` to a Stripe **test-mode** secret (`sk_test_...`). Use Stripe's standard test card `4242 4242 4242 4242`, any future expiry date, and any CVC. Never use a live secret for local testing.
+
+After checkout, the storefront confirms payment with the API and displays a printable receipt. Unpaid orders expire after 35 minutes and release their reserved stock.
+
+### MetaMask and Ganache
+
+The optional local test chain uses chain ID `1337` and RPC URL `http://127.0.0.1:8546`. Add this network to MetaMask and import a funded test account from Ganache's local startup output.
+
+The application requests the quoted ETH amount and the backend verifies the transaction on Ganache before marking the order as paid. **Use only local test accounts and test funds.** Never connect a real wallet or real funds to this local chain.
 
 ## Validation
 
 ```powershell
 Set-Location backend
-.\mvnw.cmd test
+.\\mvnw.cmd test
 
-Set-Location ..\frontend
+Set-Location ..\\frontend
 npm ci
 npm test -- --watch=false
 npm run build
 ```
 
-GitHub Actions runs backend tests against PostgreSQL and frontend tests/build on each push and pull request.
+GitHub Actions runs backend tests against PostgreSQL and frontend tests/build on pushes and pull requests.
 
-## Deployment
+## Deployment notes
 
-`render.yaml` defines a free Render web service and free PostgreSQL database for staging. Free Render Postgres expires after 30 days and is deleted after its 14-day recovery window; free web services sleep after 15 minutes idle. Do not use this configuration for production or important customer data. On first startup, Spring runs the versioned Flyway migrations, creating the schema and seeding the catalog (including the extra products in V3); Flyway records applied versions, so later deployments do not duplicate products. `frontend/vercel.json` builds the Angular app and proxies `/api/*` to `https://forma-commerce-api.onrender.com`. Deploy the Render blueprint first, then deploy Vercel with the frontend folder as its root directory and set `STOREFRONT_URL` on the Render API to the Vercel origin. Configure a Stripe test secret in Render's environment settings if you want test checkout there. Do not configure Ganache for a public deployment; it is intended only for local testing.
+`render.yaml` defines a **staging** setup using a free Render web service and free PostgreSQL database. Free Render databases expire after 30 days and are deleted after the 14-day recovery window; free web services may sleep after inactivity. This configuration is not intended for production or important customer data.
 
-The Vercel rewrite expects the Render API service name `forma-commerce-api`. If you change that name, update the API destination in `frontend/vercel.json` to match.
+`frontend/vercel.json` builds the Angular application and proxies `/api/*` to the Render API. Deploy the Render blueprint first, then deploy Vercel with `frontend` as its root directory and configure `STOREFRONT_URL` on the API service.
+
+Ganache is for local testing only and should not be exposed in a public deployment.
+
+---
+
+*Forma is a portfolio project exploring the intersection of thoughtful storefront design and full-stack commerce engineering.*
