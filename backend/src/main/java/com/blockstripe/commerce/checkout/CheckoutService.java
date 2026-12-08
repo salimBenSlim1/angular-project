@@ -265,7 +265,7 @@ public class CheckoutService {
 				order.getCreatedAt(),
 				items,
 				payment.getWalletTransactionHash(),
-				payment.getCryptoAmount(),
+				payment.getCryptoAmount() == null ? null : payment.getCryptoAmount().toPlainString(),
 				payment.getCryptoCurrency());
 	}
 }

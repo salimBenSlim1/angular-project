@@ -2,18 +2,21 @@ databases:
   - name: forma-storefront-db
     databaseName: forma_store
     user: forma
-    plan: basic-256mb
+    plan: free
 
 services:
   - type: web
     name: forma-commerce-api
     runtime: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /api/products
     envVars:
       - key: PORT
-        value: 8080
+        value: '8080'
+      - key: SPRING_FLYWAY_ENABLED
+        value: 'true'
       - key: DB_HOST
         fromDatabase:
           name: forma-storefront-db

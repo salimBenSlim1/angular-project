@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { ethAmountToWei } from './checkout/checkout-api.service';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -10,6 +11,16 @@ describe('App', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     })
       .compileComponents();
+  });
+
+  describe('wallet amount conversion', () => {
+    it('preserves all 18 decimal places when converting ETH to wei', () => {
+      expect(ethAmountToWei('0.042666666666666667')).toBe(42666666666666667n);
+    });
+
+    it('rejects wallet amounts with more than 18 decimal places', () => {
+      expect(() => ethAmountToWei('0.0000000000000000001')).toThrow('The wallet payment amount is invalid.');
+    });
   });
 
   afterEach(() => {

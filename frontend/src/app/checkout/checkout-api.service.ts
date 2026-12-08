@@ -44,13 +44,23 @@ export interface OrderReceipt {
   createdAt: string;
   items: OrderItem[];
   paymentReference: string | null;
-  cryptoAmount: number | null;
+  cryptoAmount: string | null;
   cryptoCurrency: string | null;
 }
 
 export interface CheckoutResult {
   order: OrderReceipt;
   checkoutUrl: string | null;
+}
+
+export function ethAmountToWei(amount: string): bigint {
+  const match = /^(\d+)(?:\.(\d{1,18}))?$/.exec(amount);
+  if (!match) {
+    throw new Error('The wallet payment amount is invalid.');
+  }
+  const whole = BigInt(match[1]);
+  const fraction = BigInt((match[2] ?? '').padEnd(18, '0'));
+  return whole * 10n ** 18n + fraction;
 }
 
 @Injectable({ providedIn: 'root' })

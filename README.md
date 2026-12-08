@@ -11,7 +11,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build -d
 ```
 
-Open the storefront at <http://localhost:4201>. The API is available at <http://localhost:8081/api/products>. Docker Compose starts PostgreSQL, Ganache, the API, and the Angular development server; Flyway applies schema migrations automatically. Use `docker compose logs -f backend` to inspect API startup.
+Open the Compose storefront at <http://localhost:4201>. The API is available at <http://localhost:8081/api/products>. Docker Compose starts PostgreSQL, Ganache, the API, and the Angular development server; Flyway applies schema migrations automatically and seeds 16 sample products. Use `docker compose logs -f backend` to inspect API startup. If you run Angular on the host with `npm start`, its proxy also points to the Compose API on port 8081 at <http://localhost:4200>.
 
 Compose uses project-specific ports (PostgreSQL 5433, Ganache 8546, API 8081, storefront 4201) to avoid colliding with common local services. `docker compose down` stops the services but preserves the PostgreSQL volume. Do not use `docker compose down -v` unless you intend to delete the project database.
 
@@ -47,6 +47,6 @@ GitHub Actions runs backend tests against PostgreSQL and frontend tests/build on
 
 ## Deployment
 
-`render.yaml` defines the Spring API and PostgreSQL database for Render. `frontend/vercel.json` builds the Angular app and proxies `/api/*` to `https://forma-commerce-api.onrender.com`. Deploy the Render blueprint first, then set `STOREFRONT_URL` on the Render API to the deployed Vercel origin. Configure a Stripe test secret in Render's environment settings if you want test checkout there. Do not configure Ganache for a public deployment; it is intended only for local testing.
+`render.yaml` defines a free Render web service and free PostgreSQL database for staging. Free Render Postgres expires after 30 days and is deleted after its 14-day recovery window; free web services sleep after 15 minutes idle. Do not use this configuration for production or important customer data. On first startup, Spring runs the versioned Flyway migrations, creating the schema and seeding the catalog (including the extra products in V3); Flyway records applied versions, so later deployments do not duplicate products. `frontend/vercel.json` builds the Angular app and proxies `/api/*` to `https://forma-commerce-api.onrender.com`. Deploy the Render blueprint first, then deploy Vercel with the frontend folder as its root directory and set `STOREFRONT_URL` on the Render API to the Vercel origin. Configure a Stripe test secret in Render's environment settings if you want test checkout there. Do not configure Ganache for a public deployment; it is intended only for local testing.
 
 The Vercel rewrite expects the Render API service name `forma-commerce-api`. If you change that name, update the API destination in `frontend/vercel.json` to match.

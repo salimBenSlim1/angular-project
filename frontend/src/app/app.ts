@@ -4,6 +4,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CheckoutApiService,
+  ethAmountToWei,
   OrderReceipt,
   PaymentConfig,
   PaymentMethod,
@@ -287,7 +288,7 @@ export class App implements OnInit {
         params: [{
           from: accounts[0],
           to: config.receiverAddress,
-          value: this.toWeiHex(order.cryptoAmount),
+          value: `0x${ethAmountToWei(order.cryptoAmount).toString(16)}`,
         }],
       });
       if (typeof transactionHash !== 'string') {
@@ -330,15 +331,6 @@ export class App implements OnInit {
         }],
       });
     }
-  }
-
-  private toWeiHex(amount: number): string {
-    const [whole, fraction = ''] = amount.toString().split('.');
-    if (fraction.length > 18 || !/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) {
-      throw new Error('The wallet payment amount is invalid.');
-    }
-    const wei = BigInt(whole) * 10n ** 18n + BigInt(fraction.padEnd(18, '0'));
-    return `0x${wei.toString(16)}`;
   }
 
   private isUnknownChainError(error: unknown): boolean {

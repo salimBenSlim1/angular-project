@@ -19,6 +19,6 @@ public record OrderResponse(
 		Instant createdAt,
 		List<OrderItemResponse> items,
 		String paymentReference,
-		BigDecimal cryptoAmount,
+		String cryptoAmount,
 		String cryptoCurrency) {
 }

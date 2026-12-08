@@ -1,0 +1,27 @@
+INSERT INTO products
+    (slug, name, category, description, price, compare_at_price, image_url, rating, review_count, badge, stock_quantity)
+VALUES
+    ('morrow-arc-floor-lamp', 'Morrow Arc Floor Lamp', 'Lighting',
+     'A graceful floor lamp with a warm, adjustable glow.', 248.00, 298.00,
+     'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=85', 4.8, 63, 'New', 12),
+    ('mila-serving-bowl', 'Mila Stoneware Serving Bowl', 'Kitchen',
+     'A hand-finished bowl for slow meals and shared tables.', 48.00, NULL,
+     'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=900&q=85', 4.7, 39, NULL, 24),
+    ('boucle-cloud-cushion', 'Boucle Cloud Cushion', 'Textiles',
+     'A softly textured cushion with a removable cotton cover.', 72.00, 88.00,
+     'https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=900&q=85', 4.9, 52, 'Bestseller', 16),
+    ('rill-stoneware-pitcher', 'Rill Stoneware Pitcher', 'Kitchen',
+     'A sculptural pitcher made for everyday pouring and serving.', 68.00, NULL,
+     'https://images.unsplash.com/photo-1578500494198-246f612d3b3d?auto=format&fit=crop&w=900&q=85', 4.8, 31, NULL, 19),
+    ('soft-edge-wall-mirror', 'Soft Edge Wall Mirror', 'Home',
+     'A gently rounded mirror that brings light into quiet corners.', 154.00, 184.00,
+     'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=900&q=85', 4.6, 27, 'Studio pick', 9),
+    ('woven-low-storage-basket', 'Woven Low Storage Basket', 'Home',
+     'A sturdy woven catch-all for blankets, books, and everyday bits.', 56.00, NULL,
+     'https://images.unsplash.com/photo-1598300056393-4aac492f4344?auto=format&fit=crop&w=900&q=85', 4.7, 44, NULL, 21),
+    ('sunday-linen-napkins', 'Sunday Linen Napkins · Set of 4', 'Textiles',
+     'Four washed-linen napkins made for everyday dinners.', 38.00, 46.00,
+     'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85', 4.8, 68, 'Set of 4', 32),
+    ('orbit-incense-holder', 'Orbit Ceramic Incense Holder', 'Decor',
+     'A small, considered piece for a slower start or softer evening.', 28.00, NULL,
+     'https://images.unsplash.com/photo-1615874694520-474822394e73?auto=format&fit=crop&w=900&q=85', 4.5, 18, NULL, 27);
