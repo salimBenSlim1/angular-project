@@ -40,7 +40,12 @@
         <p class="checkout-feedback" role="status">{{ checkoutNotice() }}</p>
       }
       @if (checkoutError()) {
-        <p class="checkout-feedback checkout-error" role="alert">{{ checkoutError() }}</p>
+        <p class="checkout-feedback checkout-error" role="alert">
+          {{ checkoutError() }}
+          @if (metaMaskInstallRequired()) {
+            <a class="metamask-install-link" href="https://metamask.io/download/" target="_blank" rel="noopener noreferrer">Install MetaMask</a>
+          }
+        </p>
       }
 
       @if (receipt(); as order) {
@@ -75,7 +80,7 @@
             <p>{{ order.shippingAddress }}</p>
           </div>
           <div class="receipt-payment">
-            <span>{{ order.paymentMethod === 'wallet' ? 'METAMASK · GANACHE' : 'STRIPE TEST MODE' }}</span>
+            <span>{{ order.paymentMethod === 'wallet' ? (paymentConfig()?.chainId === 11155111 ? 'METAMASK · SEPOLIA' : 'METAMASK · GANACHE') : 'STRIPE TEST MODE' }}</span>
             @if (order.paymentReference) {
               <code>{{ order.paymentReference }}</code>
             }
@@ -138,7 +143,7 @@
 
             <h3 class="checkout-heading">Choose how to pay</h3>
             <label class="payment-choice" [class.payment-disabled]="!paymentConfig()?.stripeEnabled">
-              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'stripe'" [disabled]="!paymentConfig()?.stripeEnabled" (change)="setPaymentMethod('stripe')">
+              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'stripe'" [disabled]="isSubmitting() || !paymentConfig()?.stripeEnabled" (change)="setPaymentMethod('stripe')">
               <span><strong>Card via Stripe</strong><small>Secure test-mode checkout</small></span>
               <span class="payment-tag">{{ paymentConfig()?.stripeEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
             </label>
@@ -148,13 +153,13 @@
               </p>
             }
             <label class="payment-choice" [class.payment-disabled]="!paymentConfig()?.walletEnabled">
-              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'wallet'" [disabled]="!paymentConfig()?.walletEnabled" (change)="setPaymentMethod('wallet')">
+              <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'wallet'" [disabled]="isSubmitting() || !paymentConfig()?.walletEnabled" (change)="setPaymentMethod('wallet')">
               <span><strong>MetaMask</strong><small>Sepolia testnet · no real funds</small></span>
               <span class="payment-tag">{{ paymentConfig()?.walletEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
             </label>
 
             <button class="button button-dark checkout-submit" type="submit" [disabled]="isSubmitting() || !paymentAvailable()">
-              {{ isSubmitting() ? 'Preparing checkout…' : (paymentMethod() === 'wallet' ? 'Pay with MetaMask' : 'Continue to Stripe') }}
+              {{ isSubmitting() ? (paymentMethod() === 'wallet' ? 'Connecting to MetaMask…' : 'Preparing checkout…') : (paymentMethod() === 'wallet' ? 'Pay with MetaMask' : 'Continue to Stripe') }}
               <span aria-hidden="true">↗</span>
             </button>
           </form>

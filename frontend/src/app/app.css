@@ -928,6 +928,13 @@
   background: #f3e5e0;
 }
 
+.metamask-install-link {
+  margin-left: 5px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .empty-bag {
   min-height: 310px;
   display: flex;

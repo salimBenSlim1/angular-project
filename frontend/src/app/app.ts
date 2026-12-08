@@ -24,6 +24,11 @@ interface CartLine {
   quantity: number;
 }
 
+interface WalletSession {
+  provider: NonNullable<Window['ethereum']>;
+  account: string;
+}
+
 @Component({
   imports: [CurrencyPipe, DatePipe, FormsModule, TitleCasePipe],
   selector: 'app-root',
@@ -44,6 +49,7 @@ export class App implements OnInit {
   readonly isBagOpen = signal(false);
   readonly isSubmitting = signal(false);
   readonly checkoutError = signal('');
+  readonly metaMaskInstallRequired = signal(false);
   readonly checkoutNotice = signal('');
   readonly paymentConfig = signal<PaymentConfig | null>(null);
   readonly receipt = signal<OrderReceipt | null>(null);
@@ -147,6 +153,7 @@ export class App implements OnInit {
   openBag(): void {
     this.receipt.set(null);
     this.checkoutError.set('');
+    this.metaMaskInstallRequired.set(false);
     this.checkoutNotice.set('');
     this.isBagOpen.set(true);
   }
@@ -158,6 +165,7 @@ export class App implements OnInit {
   setPaymentMethod(method: PaymentMethod): void {
     this.paymentMethod.set(method);
     this.checkoutError.set('');
+    this.metaMaskInstallRequired.set(false);
   }
 
   submitCheckout(): void {
@@ -173,15 +181,36 @@ export class App implements OnInit {
 
     this.checkoutError.set('');
     this.checkoutNotice.set('');
+    this.metaMaskInstallRequired.set(false);
     this.isSubmitting.set(true);
+    if (this.paymentMethod() === 'wallet') {
+      const provider = window.ethereum;
+      if (!provider) {
+        this.isSubmitting.set(false);
+        this.metaMaskInstallRequired.set(true);
+        this.checkoutError.set('MetaMask is not detected. Install it to pay with your wallet.');
+        return;
+      }
+      void this.connectWalletAndCreateOrder(provider, config);
+      return;
+    }
+
+    this.createOrder(config);
+  }
+
+  private createOrder(config: PaymentConfig, wallet?: WalletSession): void {
     this.checkoutApi.createOrder({
       customerName: this.customerName.trim(),
       customerEmail: this.customerEmail.trim(),
       shippingAddress: this.shippingAddress.trim(),
-      paymentMethod: this.paymentMethod(),
+      paymentMethod: wallet ? 'wallet' : 'stripe',
       items: this.cart().map(({ product, quantity }) => ({ slug: product.slug, quantity })),
     }).subscribe({
       next: (result) => {
+        if (wallet) {
+          void this.payWithWallet(result.order, config, wallet);
+          return;
+        }
         if (result.order.paymentMethod === 'stripe') {
           if (!result.checkoutUrl) {
             this.isSubmitting.set(false);
@@ -192,13 +221,30 @@ export class App implements OnInit {
           window.location.assign(result.checkoutUrl);
           return;
         }
-        void this.payWithWallet(result.order, config);
+        this.isSubmitting.set(false);
+        this.checkoutError.set('The server returned an unexpected payment method.');
       },
       error: (error: unknown) => {
         this.isSubmitting.set(false);
         this.checkoutError.set(this.getErrorMessage(error, 'We could not start checkout.'));
       },
     });
+  }
+
+  private async connectWalletAndCreateOrder(
+    provider: NonNullable<Window['ethereum']>,
+    config: PaymentConfig,
+  ): Promise<void> {
+    try {
+      const accounts = await provider.request({ method: 'eth_requestAccounts' });
+      if (!Array.isArray(accounts) || typeof accounts[0] !== 'string' || accounts[0].length === 0) {
+        throw new Error('MetaMask did not provide an account.');
+      }
+      this.createOrder(config, { provider, account: accounts[0] });
+    } catch (error: unknown) {
+      this.isSubmitting.set(false);
+      this.checkoutError.set(this.getWalletErrorMessage(error, 'Wallet connection was not completed.'));
+    }
   }
 
   closeReceipt(): void {
@@ -259,26 +305,16 @@ export class App implements OnInit {
     });
   }
 
-  private async payWithWallet(order: OrderReceipt, config: PaymentConfig): Promise<void> {
-    const provider = window.ethereum;
-    if (!provider) {
-      this.isSubmitting.set(false);
-      this.checkoutError.set('MetaMask was not found. Install or enable it, then try checkout again.');
-      return;
-    }
-
+  private async payWithWallet(order: OrderReceipt, config: PaymentConfig, wallet: WalletSession): Promise<void> {
+    const { provider, account } = wallet;
     try {
-      const accounts = await provider.request({ method: 'eth_requestAccounts' });
-      if (!Array.isArray(accounts) || typeof accounts[0] !== 'string') {
-        throw new Error('MetaMask did not provide an account.');
-      }
       const chainId = `0x${config.chainId.toString(16)}`;
       const currentChainId = await provider.request({ method: 'eth_chainId' });
       if (typeof currentChainId !== 'string') {
         throw new Error('MetaMask did not return the active network.');
       }
       if (currentChainId.toLowerCase() !== chainId.toLowerCase()) {
-        await this.switchToGanache(provider, config, chainId);
+        await this.switchToConfiguredNetwork(provider, config, chainId);
       }
       if (order.cryptoAmount === null) {
         throw new Error('The server did not provide a wallet payment amount.');
@@ -286,7 +322,7 @@ export class App implements OnInit {
       const transactionHash = await provider.request({
         method: 'eth_sendTransaction',
         params: [{
-          from: accounts[0],
+          from: account,
           to: config.receiverAddress,
           value: `0x${ethAmountToWei(order.cryptoAmount).toString(16)}`,
         }],
@@ -297,7 +333,12 @@ export class App implements OnInit {
       this.checkoutApi.confirmWalletPayment(order.orderNumber, transactionHash).subscribe({
         next: (paidOrder) => {
           this.isSubmitting.set(false);
-          this.showReceipt(paidOrder, 'Wallet payment confirmed on the local test chain.');
+          this.showReceipt(
+            paidOrder,
+            config.chainId === 11155111
+              ? 'Wallet payment confirmed on Sepolia testnet.'
+              : 'Wallet payment confirmed on the local test chain.',
+          );
         },
         error: (error: unknown) => {
           this.isSubmitting.set(false);
@@ -306,11 +347,11 @@ export class App implements OnInit {
       });
     } catch (error: unknown) {
       this.isSubmitting.set(false);
-      this.checkoutError.set(this.getErrorMessage(error, 'Wallet checkout was not completed.'));
+      this.checkoutError.set(this.getWalletErrorMessage(error, 'Wallet checkout was not completed.'));
     }
   }
 
-  private async switchToGanache(
+  private async switchToConfiguredNetwork(
     provider: NonNullable<Window['ethereum']>,
     config: PaymentConfig,
     chainId: string,
@@ -325,7 +366,7 @@ export class App implements OnInit {
         method: 'wallet_addEthereumChain',
         params: [{
           chainId,
-          chainName: 'Ganache Local',
+          chainName: config.chainId === 11155111 ? 'Sepolia' : 'Ganache Local',
           nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
           rpcUrls: [config.walletRpcUrl],
         }],
@@ -340,10 +381,23 @@ export class App implements OnInit {
       && error.code === 4902;
   }
 
+  private getWalletErrorMessage(error: unknown, fallback: string): string {
+    if (
+      typeof error === 'object'
+      && error !== null
+      && 'code' in error
+      && error.code === 4001
+    ) {
+      return 'The MetaMask request was cancelled. Approve it in your wallet to continue.';
+    }
+    return this.getErrorMessage(error, fallback);
+  }
+
   private showReceipt(order: OrderReceipt, notice: string): void {
     this.receipt.set(order);
     this.isBagOpen.set(true);
     this.checkoutError.set('');
+    this.metaMaskInstallRequired.set(false);
     this.checkoutNotice.set(notice);
     if (order.paymentStatus === 'paid') {
       this.cart.set([]);

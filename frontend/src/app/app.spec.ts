@@ -5,7 +5,10 @@ import { App } from './app';
 import { ethAmountToWei } from './checkout/checkout-api.service';
 
 describe('App', () => {
+  let originalEthereum: Window['ethereum'];
+
   beforeEach(async () => {
+    originalEthereum = window.ethereum;
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -25,6 +28,83 @@ describe('App', () => {
 
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
+    if (originalEthereum === undefined) {
+      Reflect.deleteProperty(window, 'ethereum');
+    } else {
+      Object.defineProperty(window, 'ethereum', { configurable: true, value: originalEthereum });
+    }
+  });
+
+  describe('wallet checkout', () => {
+    function setupWalletCheckout() {
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const http = TestBed.inject(HttpTestingController);
+
+      http.expectOne('/api/payment-config').flush({
+        stripeEnabled: true,
+        walletEnabled: true,
+        chainId: 11155111,
+        walletRpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
+        receiverAddress: '0x80aEa3aC927Df7D580a369466A599e6d51b74e63',
+        usdPerEth: 3000,
+      });
+      http.expectOne('/api/products').flush([
+        {
+          id: 'p-001',
+          slug: 'arc-table-lamp',
+          name: 'Arc Table Lamp',
+          category: 'Lighting',
+          description: 'A warm, sculptural glow.',
+          price: 128,
+          compareAtPrice: null,
+          rating: 4.9,
+          reviewCount: 128,
+          badge: null,
+          imageUrl: 'https://example.com/lamp.jpg',
+        },
+      ]);
+
+      const app = fixture.componentInstance;
+      app.addProductToBag(app.products()[0]);
+      app.openBag();
+      app.setPaymentMethod('wallet');
+      fixture.detectChanges();
+      return { fixture, http, app };
+    }
+
+    it('shows MetaMask installation guidance without creating an order when no wallet is injected', () => {
+      Object.defineProperty(window, 'ethereum', { configurable: true, value: undefined });
+      const { fixture, http, app } = setupWalletCheckout();
+
+      app.submitCheckout();
+      fixture.detectChanges();
+
+      expect(app.checkoutError()).toContain('MetaMask is not detected');
+      expect(app.metaMaskInstallRequired()).toBe(true);
+      expect(fixture.nativeElement.querySelector('.metamask-install-link')?.getAttribute('href'))
+        .toBe('https://metamask.io/download/');
+      expect(app.isSubmitting()).toBe(false);
+      http.expectNone('/api/orders');
+    });
+
+    it('opens the MetaMask account request before starting the server order request', () => {
+      const requestedMethods: string[] = [];
+      const provider: NonNullable<Window['ethereum']> = {
+        request: ({ method }) => {
+          requestedMethods.push(method);
+          return new Promise<unknown>(() => {});
+        },
+      };
+      Object.defineProperty(window, 'ethereum', { configurable: true, value: provider });
+      const { http, app } = setupWalletCheckout();
+
+      app.submitCheckout();
+
+      expect(requestedMethods).toEqual(['eth_requestAccounts']);
+      expect(app.isSubmitting()).toBe(true);
+      http.expectNone('/api/orders');
+    });
   });
 
   it('renders the storefront and loads products from the catalog API', () => {
