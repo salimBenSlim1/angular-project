@@ -41,5 +41,11 @@ services:
         sync: false
       - key: STOREFRONT_URL
         sync: false
+      - key: GANACHE_RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+      - key: GANACHE_BROWSER_RPC_URL
+        value: https://ethereum-sepolia-rpc.publicnode.com
+      - key: GANACHE_CHAIN_ID
+        value: '11155111'
       - key: GANACHE_RECEIVER_ADDRESS
-        value: ''
+        value: 0x80aEa3aC927Df7D580a369466A599e6d51b74e63

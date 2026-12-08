@@ -1133,6 +1133,21 @@
   opacity: .58;
 }
 
+.payment-test-details {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: #fbfaf7;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.payment-test-details strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 .checkout-submit {
   width: 100%;
   margin-top: 10px;

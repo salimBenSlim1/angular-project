@@ -62,6 +62,56 @@ describe('App', () => {
     expect(compiled.querySelector('.product-card h3')?.textContent).toContain('Arc Table Lamp');
   });
 
+  it('shows Stripe test card details only when Stripe test mode is enabled', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+
+    http.expectOne('/api/payment-config').flush({
+      stripeEnabled: false,
+      walletEnabled: false,
+      chainId: 1337,
+      walletRpcUrl: 'http://127.0.0.1:8546',
+      receiverAddress: '',
+      usdPerEth: 3000,
+    });
+    http.expectOne('/api/products').flush([
+      {
+        id: 'p-001',
+        slug: 'arc-table-lamp',
+        name: 'Arc Table Lamp',
+        category: 'Lighting',
+        description: 'A warm, sculptural glow.',
+        price: 128,
+        compareAtPrice: null,
+        rating: 4.9,
+        reviewCount: 128,
+        badge: null,
+        imageUrl: 'https://example.com/lamp.jpg',
+      },
+    ]);
+
+    const app = fixture.componentInstance;
+    app.addProductToBag(app.products()[0]);
+    app.openBag();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.payment-test-details')).toBeNull();
+
+    app.paymentConfig.set({
+      stripeEnabled: true,
+      walletEnabled: false,
+      chainId: 1337,
+      walletRpcUrl: 'http://127.0.0.1:8546',
+      receiverAddress: '',
+      usdPerEth: 3000,
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.payment-test-details')?.textContent).toContain(
+      '4242 4242 4242 4242',
+    );
+  });
+
   it('filters the catalog by selected category', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

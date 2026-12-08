@@ -142,9 +142,14 @@
               <span><strong>Card via Stripe</strong><small>Secure test-mode checkout</small></span>
               <span class="payment-tag">{{ paymentConfig()?.stripeEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
             </label>
+            @if (paymentConfig()?.stripeEnabled) {
+              <p class="payment-test-details">
+                Test card: <strong>4242 4242 4242 4242</strong>. Use any future expiry date, CVC, and postal code.
+              </p>
+            }
             <label class="payment-choice" [class.payment-disabled]="!paymentConfig()?.walletEnabled">
               <input type="radio" name="paymentMethod" [checked]="paymentMethod() === 'wallet'" [disabled]="!paymentConfig()?.walletEnabled" (change)="setPaymentMethod('wallet')">
-              <span><strong>MetaMask</strong><small>Ganache local test chain · no real funds</small></span>
+              <span><strong>MetaMask</strong><small>Sepolia testnet · no real funds</small></span>
               <span class="payment-tag">{{ paymentConfig()?.walletEnabled ? 'TEST' : 'SETUP NEEDED' }}</span>
             </label>
 
